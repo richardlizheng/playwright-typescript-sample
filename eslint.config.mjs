@@ -2,6 +2,7 @@ import { defineConfig } from 'eslint/config';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
+import stylistic from '@stylistic/eslint-plugin';
 
 export default defineConfig(
   {
@@ -30,6 +31,15 @@ export default defineConfig(
         selector: 'Literal[value=/^(xpath=)?\\/html/]',
         message: 'Absolute XPath breaks on any layout change. Use a role, label or test id locator.',
       }],
+    },
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      '@stylistic/indent': ['error', 2],
+      '@stylistic/semi': ['error', 'always'],
+      '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
     },
   },
 );

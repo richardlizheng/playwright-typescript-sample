@@ -1,0 +1,4 @@
+{
+  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }, // 保存时运行 eslint --fix
+  "[typescript]": { "editor.tabSize": 2, "editor.insertSpaces": true }
+}

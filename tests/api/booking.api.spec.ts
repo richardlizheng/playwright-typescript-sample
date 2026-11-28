@@ -12,11 +12,11 @@ test.use({
 });
 
 const booking = {
-  firstname: 'Test',
-  lastname: 'Guest',
-  totalprice: 120,
+  firstname: 'Ana',
+  lastname: 'Lee',
+  totalprice: 150,
   depositpaid: true,
-  bookingdates: { checkin: '2026-11-01', checkout: '2026-11-03' },
+  bookingdates: { checkin: '2026-12-01', checkout: '2026-12-05' },
   additionalneeds: 'Breakfast',
 };
 
@@ -52,10 +52,10 @@ test('booking can be created, read, updated and deleted', { tag: ['@smoke', '@re
   });
 
   await test.step('Update it with the token', async () => {
-    const updated = { ...booking, lastname: 'Updated', totalprice: 150 };
+    const updated = { ...booking, additionalneeds: 'Late checkout' };
     const response = await request.put(`/booking/${id}`, { data: updated, headers: { Cookie: `token=${token}` } });
     expect(response.status()).toBe(200);
-    expect(await response.json()).toMatchObject({ lastname: 'Updated', totalprice: 150 });
+    expect(await response.json()).toEqual(updated);
   });
 
   await test.step('Delete it, then confirm it is gone', async () => {
