@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { env } from '../../utils/env';
 
 export const booking = {
@@ -17,8 +17,22 @@ type BookingData = Omit<typeof booking, 'totalprice'> & {
 type BookingFixtures = {
   bookingData: BookingData;
   token: string;
+  /** POST /booking and return the raw response. Every booking it creates is deleted after the test. */
+  createBooking: (data?: BookingData) => Promise<APIResponse>;
   bookingId: number;
 };
+
+async function getToken(request: APIRequestContext): Promise<string> {
+  const response = await request.post('/auth', {
+    data: { username: env.bookerUser, password: env.bookerPassword },
+  });
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  // Lengths, not values: enough to spot an empty variable or a stray space without leaking a secret.
+  const hint = `reason="${body.reason}", BOOKER_USER length ${env.bookerUser.length}, BOOKER_PASSWORD length ${env.bookerPassword.length}`;
+  expect(body.token, `auth should return a token, check BOOKER_USER / BOOKER_PASSWORD (${hint})`).toBeTruthy();
+  return body.token;
+}
 
 export const test = base.extend<BookingFixtures>({
   baseURL: env.bookerApiUrl,
@@ -27,26 +41,38 @@ export const test = base.extend<BookingFixtures>({
   bookingData: [booking, { option: true }],
 
   token: async ({ request }, use) => {
-    const response = await request.post('/auth', {
-      data: { username: env.bookerUser, password: env.bookerPassword },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    // Lengths, not values: enough to spot an empty variable or a stray space without leaking a secret.
-    const hint = `reason="${body.reason}", BOOKER_USER length ${env.bookerUser.length}, BOOKER_PASSWORD length ${env.bookerPassword.length}`;
-    expect(body.token, `auth should return a token, check BOOKER_USER / BOOKER_PASSWORD (${hint})`).toBeTruthy();
-    await use(body.token);
+    await use(await getToken(request));
   },
 
-  bookingId: async ({ request, bookingData, token }, use) => {
-    const response = await request.post('/booking', { data: bookingData });
+  // Factory fixture: the test makes the POST itself (so it can assert on the response),
+  // the fixture remembers each id and deletes them in teardown, which runs even if the test fails.
+  createBooking: async ({ request, bookingData }, use) => {
+    const createdIds: number[] = [];
+
+    await use(async (data = bookingData) => {
+      const response = await request.post('/booking', { data });
+      if (response.ok()) {
+        const { bookingid } = await response.json();
+        if (typeof bookingid === 'number') createdIds.push(bookingid);
+      }
+      return response;
+    });
+
+    if (createdIds.length === 0) return;
+    // Token only when there is something to delete, so tests that create nothing make no /auth call.
+    const token = await getToken(request);
+    for (const id of createdIds) {
+      // No status assertion: the test may already have deleted it (Restful Booker then answers 405).
+      await request.delete(`/booking/${id}`, { headers: { Cookie: `token=${token}` } });
+    }
+  },
+
+  bookingId: async ({ createBooking }, use) => {
+    const response = await createBooking();
     expect(response.status()).toBe(200);
     const body = await response.json();
     expect(typeof body.bookingid).toBe('number');
     await use(body.bookingid);
-    await request.delete(`/booking/${body.bookingid}`, {
-      headers: { Cookie: `token=${token}` },
-    });
   },
 });
 
