@@ -26,7 +26,7 @@ export default defineConfig(
       'playwright/no-wait-for-selector': 'error',
       'playwright/prefer-web-first-assertions': 'error',
       'playwright/no-conditional-in-test': 'error',
-      'playwright/valid-test-tags': ['error', { allowedTags: ['@smoke', '@regression', '@e2e', '@quarantine'] }],
+      'playwright/valid-test-tags': ['error', { allowedTags: ['@smoke', '@regression', '@e2e', '@quarantine', '@knownDefect'] }],
       'no-restricted-syntax': ['error', {
         selector: 'Literal[value=/^(xpath=)?\\/html/]',
         message: 'Absolute XPath breaks on any layout change. Use a role, label or test id locator.',
