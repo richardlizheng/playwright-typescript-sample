@@ -1,31 +1,31 @@
 import { test, expect, booking } from './booking-fixtures';
 
-test('Read Booking Should Match Fields Submitted At Create',
-  { tag: ['@regression'] }, async ({ createBooking, request }) => {
+// The bookingId fixture creates the booking (and deletes it afterwards), so the steps
+// only cover what this test is about: reading it back.
+test('T4.1 Read Booking Should Match Fields Submitted At Create',
+  { tag: ['@regression'] }, async ({ bookingId, request }) => {
 
-    await test.step('Should Match Fields Submitted At Create', async () => {
-      const created = await createBooking(booking);
-      expect(created.status()).toBe(200);
-      const { bookingid } = await created.json();
-      const response = await request.get(`/booking/${bookingid}`);
+    const response = await test.step(`Read booking ${bookingId}`, () =>
+      request.get(`/booking/${bookingId}`));
+
+    await test.step('Verify status 200 and fields match the submitted booking', async () => {
       expect(response.status()).toBe(200);
       expect(await response.json()).toEqual(booking);
     });
   }
 );
 
-test('Read Booking Search By First And LastName Should Include Created BookingId',
-  { tag: ['@regression'] }, async ({ createBooking, request }) => {
+test('T4.2 Read Booking Search By First And LastName Should Include Created BookingId',
+  { tag: ['@regression'] }, async ({ bookingId, request }) => {
 
-    await test.step('Search By First And LastName Should Include Created BookingId', async () => {
-      const created = await createBooking(booking);
-      expect(created.status()).toBe(200);
-      const { bookingid } = await created.json();
-      const queryParams =
-        new URLSearchParams({ firstname: booking.firstname, lastname: booking.lastname });
-      const response = await request.get(`/booking?${queryParams.toString()}`);
+    const response = await test.step(`Search bookings by name ${booking.firstname} ${booking.lastname}`, () => {
+      const queryParams = new URLSearchParams({ firstname: booking.firstname, lastname: booking.lastname });
+      return request.get(`/booking?${queryParams.toString()}`);
+    });
+
+    await test.step(`Verify status 200 and results include booking ${bookingId}`, async () => {
       expect(response.status()).toBe(200);
-      expect(await response.json()).toContainEqual({ bookingid });
+      expect(await response.json()).toContainEqual({ bookingid: bookingId });
     });
   }
 );

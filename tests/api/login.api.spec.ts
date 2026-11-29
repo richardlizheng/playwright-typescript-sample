@@ -1,33 +1,35 @@
 import { test, expect } from './booking-fixtures';
 import { env } from '../../utils/env';
 
-test('Login and get token',
+test('T2.1 Login and get token',
   { tag: ['@smoke', '@regression'] }, async ({ request }) => {
 
-    await test.step('Login and should return token', async () => {
-      const response = await request.post('/auth', {
+    const response = await test.step('Log in with valid credentials', () =>
+      request.post('/auth', {
         data: { username: env.bookerUser, password: env.bookerPassword },
-      });
+      }));
+
+    await test.step('Verify status 200 and a token is returned', async () => {
       expect(response.status()).toBe(200);
       const body = await response.json();
       expect(body.token).toBeTruthy();
     });
   });
 
-test('Login with empty body',
+test('T2.2 Login with empty body',
   {
     tag: ['@regression', '@knownDefect'],
-    annotation: {
-      type: 'issue',
-      description: 'BUG-xxx: POST /auth with invalid credentials returns 200 + {"reason":"Bad credentials"}, expected 401',
-    },
+    annotation: [
+      { type: 'issue', description: 'BUG-T2.2' },
+      { type: 'description', description: 'Known defect: POST /auth with an empty body returns 200 + {"reason":"Bad credentials"}, expected 400 or 401' },
+    ],
   }, async ({ request }) => {
     test.fail(); // Mark this test as expected to fail due to known defect.
 
-    await test.step('login with empty body should reject with client error and no token', async () => {
-      const response = await request.post('/auth', { data: {} });
+    const response = await test.step('Log in with an empty body', () =>
+      request.post('/auth', { data: {} }));
+
+    await test.step('Verify status 400 or 401', async () => {
       expect([400, 401]).toContain(response.status());
-      const body = await response.json();
-      expect(body.token).toBeUndefined();
     });
   });

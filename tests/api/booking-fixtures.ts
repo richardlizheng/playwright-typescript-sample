@@ -11,14 +11,17 @@ export const booking = {
 };
 
 type BookingData = Omit<typeof booking, 'totalprice'> & {
-  totalprice: number | string;
+  totalprice: number | string | null | undefined;
 };
 
 type BookingFixtures = {
   bookingData: BookingData;
   token: string;
-  /** POST /booking and return the raw response. Every booking it creates is deleted after the test. */
-  createBooking: (data?: BookingData) => Promise<APIResponse>;
+  /**
+   * POST /booking and return the raw response. Every booking it creates is deleted after the test.
+   * `headers` are added to (or override) the request's headers, e.g. { 'Content-Type': 'text/plain' }.
+   */
+  createBooking: (data?: Partial<BookingData> | null, headers?: Record<string, string>) => Promise<APIResponse>;
   bookingId: number;
 };
 
@@ -49,8 +52,15 @@ export const test = base.extend<BookingFixtures>({
   createBooking: async ({ request, bookingData }, use) => {
     const createdIds: number[] = [];
 
-    await use(async (data = bookingData) => {
-      const response = await request.post('/booking', { data });
+    await use(async (data = bookingData, headers) => {
+      const response = data === null
+        ? await request.post('/booking', { headers })
+        : await request.post('/booking', { data, headers });
+
+      // Record what the API really answered, as an empty step so every reporter (HTML, Allure, trace) shows it.
+      // Matters most for test.fail() tests: Allure shows them as passed and hides the "Received: 500".
+      await test.step(`POST /booking → ${response.status()} ${response.statusText()}`, () => {});
+
       if (response.ok()) {
         const { bookingid } = await response.json();
         if (typeof bookingid === 'number') createdIds.push(bookingid);

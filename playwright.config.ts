@@ -29,6 +29,14 @@ export default defineConfig({
     ['allure-playwright', {
       resultsDir: 'allure-results',
       environmentInfo: { node: process.version, os: `${process.platform} ${process.arch}` },
+      // A test's `{ type: 'issue', description: 'BUG-T5.1' }` annotation becomes a link built from this
+      // template. Point it at your tracker (Jira: 'https://<site>.atlassian.net/browse/%s').
+      links: {
+        issue: {
+          urlTemplate: 'https://github.com/richardlizheng/playwright-typescript-sample/issues?q=%s',
+          nameTemplate: '%s',
+        },
+      },
     }],
   ],
   use: {
