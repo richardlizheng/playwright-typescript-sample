@@ -10,6 +10,15 @@ export const booking = {
   additionalneeds: 'Breakfast',
 };
 
+export const updatedBooking = {
+  firstname: 'Adam',
+  lastname: 'Smith',
+  totalprice: 200,
+  depositpaid: false,
+  bookingdates: { checkin: '2026-12-15', checkout: '2026-12-20' },
+  additionalneeds: 'Late checkout',
+};
+
 type BookingData = Omit<typeof booking, 'totalprice'> & {
   totalprice: number | string | null | undefined;
 };
